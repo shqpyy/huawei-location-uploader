@@ -10,6 +10,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.widget.Switch;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -19,7 +20,6 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
-import com.google.android.material.switchmaterial.SwitchMaterial;
 import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.location.LocationRequest;
 import com.google.android.gms.location.LocationSettingsRequest;
@@ -39,7 +39,7 @@ public class MainActivity extends AppCompatActivity {
     public static final String KEY_SERVER_URL = "server_url";
     public static final String KEY_IS_RUNNING = "is_running";
 
-    private SwitchMaterial switchRunning;
+    private Switch switchRunning;
     private TextView textStatus;
     private Button btnSettings;
     private Button btnRequestBattery;
@@ -62,36 +62,41 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
+        try {
+            super.onCreate(savedInstanceState);
+            setContentView(R.layout.activity_main);
 
-        switchRunning = findViewById(R.id.switch_running);
-        textStatus = findViewById(R.id.text_status);
-        btnSettings = findViewById(R.id.btn_settings);
-        btnRequestBattery = findViewById(R.id.btn_request_battery);
+            switchRunning = findViewById(R.id.switch_running);
+            textStatus = findViewById(R.id.text_status);
+            btnSettings = findViewById(R.id.btn_settings);
+            btnRequestBattery = findViewById(R.id.btn_request_battery);
 
-        btnSettings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
-        btnRequestBattery.setOnClickListener(v -> requestBatteryOptimization());
+            btnSettings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+            btnRequestBattery.setOnClickListener(v -> requestBatteryOptimization());
 
-        switchRunning.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-            prefs.edit().putBoolean(KEY_IS_RUNNING, isChecked).apply();
-            if (isChecked) {
-                String server = prefs.getString(KEY_SERVER_URL, "");
-                if (server == null || server.trim().isEmpty()) {
-                    Toast.makeText(this, "请先在设置里填写服务器地址", Toast.LENGTH_LONG).show();
-                    switchRunning.setChecked(false);
-                    prefs.edit().putBoolean(KEY_IS_RUNNING, false).apply();
-                    return;
+            switchRunning.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+                prefs.edit().putBoolean(KEY_IS_RUNNING, isChecked).apply();
+                if (isChecked) {
+                    String server = prefs.getString(KEY_SERVER_URL, "");
+                    if (server == null || server.trim().isEmpty()) {
+                        Toast.makeText(this, "请先在设置里填写服务器地址", Toast.LENGTH_LONG).show();
+                        switchRunning.setChecked(false);
+                        prefs.edit().putBoolean(KEY_IS_RUNNING, false).apply();
+                        return;
+                    }
+                    ensurePermissionsAndStart();
+                } else {
+                    stopService(new Intent(this, LocationService.class));
+                    updateStatus();
                 }
-                ensurePermissionsAndStart();
-            } else {
-                stopService(new Intent(this, LocationService.class));
-                updateStatus();
-            }
-        });
+            });
 
-        updateStatus();
+            updateStatus();
+        } catch (Throwable t) {
+            Toast.makeText(this, "启动失败: " + t.getMessage(), Toast.LENGTH_LONG).show();
+            finish();
+        }
     }
 
     @Override

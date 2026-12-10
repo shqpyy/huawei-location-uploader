@@ -14,7 +14,7 @@
         android:gravity="center"
         android:layout_marginBottom="16dp"/>
 
-    <com.google.android.material.switchmaterial.SwitchMaterial
+    <Switch
         android:id="@+id/switch_running"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
