@@ -26,8 +26,9 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
-          sdk-level: 35
-          build-tools-level: 35.0.0
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: true
+          packages: platform-tools platforms;android-35 build-tools;35.0.0
 
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon
