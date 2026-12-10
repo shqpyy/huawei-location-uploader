@@ -4,8 +4,8 @@
     <EditTextPreference
         app:key="server_url"
         app:title="服务器地址"
-        app:summary="http://124.222.91.138:8080/api/location"
-        app:defaultValue="http://124.222.91.138:8080/api/location"
+        app:summary="请在设置中填写"
+        app:defaultValue=""
         app:inputType="textUri"/>
 
     <EditTextPreference

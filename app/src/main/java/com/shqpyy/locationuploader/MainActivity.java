@@ -41,7 +41,7 @@ public class MainActivity extends AppCompatActivity {
     public static final String KEY_QUIET_END = "quiet_end_hour";
     public static final String KEY_SERVER_URL = "server_url";
     public static final String KEY_IS_RUNNING = "is_running";
-    public static final String DEFAULT_SERVER_URL = "http://124.222.91.138:8080/api/location";
+    public static final String DEFAULT_SERVER_URL = "";
 
     private SwitchMaterial switchRunning;
     private TextView textStatus;
@@ -81,6 +81,13 @@ public class MainActivity extends AppCompatActivity {
             SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
             prefs.edit().putBoolean(KEY_IS_RUNNING, isChecked).apply();
             if (isChecked) {
+                String server = prefs.getString(KEY_SERVER_URL, "");
+                if (server == null || server.trim().isEmpty()) {
+                    Toast.makeText(this, "请先在设置里填写服务器地址", Toast.LENGTH_LONG).show();
+                    switchRunning.setChecked(false);
+                    prefs.edit().putBoolean(KEY_IS_RUNNING, false).apply();
+                    return;
+                }
                 ensurePermissionsAndStart();
             } else {
                 stopService(new Intent(this, LocationService.class));
@@ -151,14 +158,14 @@ public class MainActivity extends AppCompatActivity {
         int interval = prefs.getInt(KEY_UPLOAD_INTERVAL, 10);
         int quietStart = prefs.getInt(KEY_QUIET_START, 23);
         int quietEnd = prefs.getInt(KEY_QUIET_END, 8);
-        String server = prefs.getString(KEY_SERVER_URL, DEFAULT_SERVER_URL);
+        String server = prefs.getString(KEY_SERVER_URL, "");
 
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault());
         StringBuilder sb = new StringBuilder();
         sb.append("状态：").append(running ? "运行中" : "已停止").append("\n");
         sb.append("上传间隔：").append(interval).append(" 分钟\n");
         sb.append("免打扰：").append(quietStart).append(":00 - ").append(quietEnd).append(":00\n");
-        sb.append("服务器：").append(server).append("\n");
+        sb.append("服务器：").append(server.isEmpty() ? "未设置" : server).append("\n");
         sb.append("时间：").append(sdf.format(new Date())).append("\n");
 
         boolean hasFine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
