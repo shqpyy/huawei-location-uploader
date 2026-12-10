@@ -16,8 +16,7 @@ import java.util.concurrent.TimeUnit;
 public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
-        if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())
-                || Intent.ACTION_QUICKBOOT_POWERON.equals(intent.getAction())) {
+        if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
             SharedPreferences prefs = context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE);
             if (prefs.getBoolean(MainActivity.KEY_IS_RUNNING, false)) {
                 int interval = prefs.getInt(MainActivity.KEY_UPLOAD_INTERVAL, 10);

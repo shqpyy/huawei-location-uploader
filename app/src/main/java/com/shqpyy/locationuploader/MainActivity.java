@@ -16,18 +16,13 @@ import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
-import com.google.android.material.switchmaterial.SwitchMaterial;
 import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.location.LocationRequest;
 import com.google.android.gms.location.LocationSettingsRequest;
-import com.google.android.gms.location.LocationSettingsResponse;
 import com.google.android.gms.location.Priority;
-import com.google.android.gms.location.SettingsClient;
 import com.google.android.gms.tasks.Task;
 
 import java.text.SimpleDateFormat;
@@ -41,7 +36,6 @@ public class MainActivity extends AppCompatActivity {
     public static final String KEY_QUIET_END = "quiet_end_hour";
     public static final String KEY_SERVER_URL = "server_url";
     public static final String KEY_IS_RUNNING = "is_running";
-    public static final String DEFAULT_SERVER_URL = "";
 
     private SwitchMaterial switchRunning;
     private TextView textStatus;
@@ -127,7 +121,7 @@ public class MainActivity extends AppCompatActivity {
                                     .setInterval(10000)
                                     .setPriority(Priority.PRIORITY_HIGH_ACCURACY))
                             .build());
-            task.addOnSuccessListener(response -> startService(new Intent(this, LocationService.class)))
+            task.addOnSuccessListener(response -> startService(new Intent(MainActivity.this, LocationService.class)))
                .addOnFailureListener(e -> {
                    Toast.makeText(this, "请开启位置服务", Toast.LENGTH_LONG).show();
                    switchRunning.setChecked(false);

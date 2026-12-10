@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.location.Location;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
 import android.util.Log;
 
@@ -30,6 +31,8 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 import java.util.TimeZone;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 
 public class LocationService extends Service {
     public static final String TAG = "LocationUploader";
@@ -38,6 +41,7 @@ public class LocationService extends Service {
 
     private FusedLocationProviderClient fusedClient;
     private SharedPreferences prefs;
+    private final Executor executor = Executors.newSingleThreadExecutor();
 
     @Override
     public void onCreate() {
@@ -52,6 +56,12 @@ public class LocationService extends Service {
         startForeground(NOTIFICATION_ID, buildNotification("准备中..."));
         fetchAndUpload();
         return START_STICKY;
+    }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        stopForeground(true);
     }
 
     @Nullable
@@ -97,24 +107,27 @@ public class LocationService extends Service {
         int quietEnd = prefs.getInt(MainActivity.KEY_QUIET_END, 8);
 
         if (isQuietHours(quietStart, quietEnd)) {
+            updateNotification("免打扰中");
             stopSelf();
             return;
         }
 
         try {
             fusedClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
-                    .addOnSuccessListener(this, location -> {
+                    .addOnSuccessListener(executor, location -> {
                         if (location != null) {
                             uploadLocation(location);
                         }
                         stopSelf();
                     })
-                    .addOnFailureListener(this, e -> {
+                    .addOnFailureListener(executor, e -> {
                         Log.e(TAG, "获取位置失败", e);
+                        updateNotification("获取位置失败");
                         stopSelf();
                     });
         } catch (SecurityException e) {
             Log.e(TAG, "无位置权限", e);
+            updateNotification("无位置权限");
             stopSelf();
         }
     }
@@ -130,40 +143,44 @@ public class LocationService extends Service {
     }
 
     private void uploadLocation(Location location) {
-        new Thread(() -> {
-            String serverUrl = prefs.getString(MainActivity.KEY_SERVER_URL, MainActivity.DEFAULT_SERVER_URL);
-            try {
-                JSONObject payload = new JSONObject();
-                payload.put("lat", location.getLatitude());
-                payload.put("lon", location.getLongitude());
-                payload.put("accuracy_m", (float) location.getAccuracy());
-                payload.put("source", location.getProvider());
-                payload.put("timestamp", System.currentTimeMillis());
+        String serverUrl = prefs.getString(MainActivity.KEY_SERVER_URL, "");
+        if (serverUrl == null || serverUrl.trim().isEmpty()) {
+            updateNotification("未设置服务器");
+            stopSelf();
+            return;
+        }
 
-                URL url = new URL(serverUrl);
-                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                conn.setConnectTimeout(8000);
-                conn.setReadTimeout(8000);
-                conn.setRequestMethod("POST");
-                conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-                conn.setDoOutput(true);
+        try {
+            JSONObject payload = new JSONObject();
+            payload.put("lat", location.getLatitude());
+            payload.put("lon", location.getLongitude());
+            payload.put("accuracy_m", (float) location.getAccuracy());
+            payload.put("source", location.getProvider());
+            payload.put("timestamp", System.currentTimeMillis());
 
-                try (OutputStream os = conn.getOutputStream()) {
-                    os.write(payload.toString().getBytes("UTF-8"));
-                }
+            URL url = new URL(serverUrl);
+            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+            conn.setConnectTimeout(8000);
+            conn.setReadTimeout(8000);
+            conn.setRequestMethod("POST");
+            conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            conn.setDoOutput(true);
 
-                int code = conn.getResponseCode();
-                Log.i(TAG, "上传结果: " + code + " url=" + serverUrl);
-                if (code >= 200 && code < 300) {
-                    updateNotification("上传成功 " + formatTime(new Date(location.getTime())));
-                } else {
-                    updateNotification("上传失败 HTTP " + code);
-                }
-            } catch (Exception e) {
-                Log.e(TAG, "上传异常", e);
-                updateNotification("上传异常");
+            try (OutputStream os = conn.getOutputStream()) {
+                os.write(payload.toString().getBytes("UTF-8"));
             }
-        }).start();
+
+            int code = conn.getResponseCode();
+            Log.i(TAG, "上传结果: " + code + " url=" + serverUrl);
+            if (code >= 200 && code < 300) {
+                updateNotification("上传成功 " + formatTime(new Date(location.getTime())));
+            } else {
+                updateNotification("上传失败 HTTP " + code);
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "上传异常", e);
+            updateNotification("上传异常");
+        }
     }
 
     private String formatTime(Date date) {

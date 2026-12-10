@@ -1,6 +1,7 @@
 package com.shqpyy.locationuploader;
 
 import android.app.Application;
+import android.content.SharedPreferences;
 
 import androidx.work.Configuration;
 import androidx.work.WorkManager;
